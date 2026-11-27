@@ -1,0 +1,6 @@
+@Whisk_Bliss_HostAddress = http://localhost:5087
+
+GET {{Whisk_Bliss_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
