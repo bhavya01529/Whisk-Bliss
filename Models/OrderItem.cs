@@ -13,5 +13,6 @@
 
 		public Order? order { get; set; }
 		public MenuItem? menuItem { get; set; }
+		public List<OrderItemOption> Options { get; set; } = [];
 	}
 }
