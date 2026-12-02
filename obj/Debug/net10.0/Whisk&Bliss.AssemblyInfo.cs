@@ -11,10 +11,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("f3dd2e7e-7b5e-43f1-bf9e-1d5df569c532")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("Whisk&Bliss")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b7f3ff82f2855e8cff23d1dc34dc5d71c9a6cea2")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4bd433ad952a24f17fad9fcc0e93106f3cfa30db")]
 [assembly: System.Reflection.AssemblyProductAttribute("Whisk&Bliss")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Whisk&Bliss")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
