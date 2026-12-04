@@ -293,16 +293,6 @@
   },
   {
     "ContainingType": "Whisk_Bliss.Controllers.StaffController",
-    "Method": "GetAll",
-    "RelativePath": "api/staff",
-    "HttpMethod": "GET",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Whisk_Bliss.Controllers.StaffController",
     "Method": "Create",
     "RelativePath": "api/staff",
     "HttpMethod": "POST",
@@ -319,18 +309,12 @@
   },
   {
     "ContainingType": "Whisk_Bliss.Controllers.StaffController",
-    "Method": "Deactivate",
+    "Method": "GetAll",
     "RelativePath": "api/staff",
-    "HttpMethod": "",
+    "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
-    "Parameters": [
-      {
-        "Name": "id",
-        "Type": "System.String",
-        "IsRequired": false
-      }
-    ],
+    "Parameters": [],
     "ReturnTypes": []
   },
   {
@@ -343,7 +327,7 @@
     "Parameters": [
       {
         "Name": "id",
-        "Type": "System.String",
+        "Type": "System.Int32",
         "IsRequired": true
       }
     ],
@@ -359,7 +343,7 @@
     "Parameters": [
       {
         "Name": "id",
-        "Type": "System.String",
+        "Type": "System.Int32",
         "IsRequired": true
       },
       {
@@ -368,6 +352,58 @@
         "IsRequired": true
       }
     ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Whisk_Bliss.Controllers.StaffController",
+    "Method": "Deactivate",
+    "RelativePath": "api/staff/{id}",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Whisk_Bliss.Controllers.StaffController",
+    "Method": "GetMyAttendance",
+    "RelativePath": "api/staff/attendance/me",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Whisk_Bliss.Controllers.StaffController",
+    "Method": "Login",
+    "RelativePath": "api/staff/login",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "Whisk_Bliss.DTOs.StaffLoginRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Whisk_Bliss.Controllers.StaffController",
+    "Method": "Logout",
+    "RelativePath": "api/staff/logout",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
     "ReturnTypes": []
   },
   {

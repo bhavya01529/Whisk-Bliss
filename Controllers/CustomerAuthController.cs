@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.AspNetCore.Authentication;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -27,19 +27,22 @@ public class CustomerAuthController : ControllerBase
     private readonly IConfiguration _configuration;
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<CustomerAuthController> _logger;
+    private readonly IJwtTokenService _jwtTokenService;
 
     public CustomerAuthController(
         MyDbContext db,
         IEmailOtpSender emailOtpSender,
         IConfiguration configuration,
         IWebHostEnvironment environment,
-        ILogger<CustomerAuthController> logger)
+        ILogger<CustomerAuthController> logger,
+        IJwtTokenService jwtTokenService)
     {
         _db = db;
         _emailOtpSender = emailOtpSender;
         _configuration = configuration;
         _environment = environment;
         _logger = logger;
+        _jwtTokenService = jwtTokenService;
     }
 
     // POST api/customer-auth/register
@@ -145,8 +148,15 @@ public class CustomerAuthController : ControllerBase
             return InvalidOtp();
         }
 
-        await SignInCustomerAsync(customer);
-        return Ok(new { message = "Email verified. You are signed in.", customer = CustomerResult(customer) });
+        var token = _jwtTokenService.CreateCustomerToken(customer);
+        return Ok(new
+        {
+            message = "Email verified. You are signed in.",
+            accessToken = token.AccessToken,
+            tokenType = token.TokenType,
+            expiresAtUtc = token.ExpiresAtUtc,
+            customer = CustomerResult(customer)
+        });
     }
 
     // POST api/customer-auth/login
@@ -195,12 +205,19 @@ public class CustomerAuthController : ControllerBase
             return InvalidOtp();
         }
 
-        await SignInCustomerAsync(customer);
-        return Ok(new { message = "You are signed in.", customer = CustomerResult(customer) });
+        var token = _jwtTokenService.CreateCustomerToken(customer);
+        return Ok(new
+        {
+            message = "You are signed in.",
+            accessToken = token.AccessToken,
+            tokenType = token.TokenType,
+            expiresAtUtc = token.ExpiresAtUtc,
+            customer = CustomerResult(customer)
+        });
     }
 
     // GET api/customer-auth/me
-    [Authorize(AuthenticationSchemes = CustomerCookieDefaults.Scheme)]
+    [Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
     [HttpGet("me")]
     public async Task<IActionResult> GetMe(CancellationToken cancellationToken)
     {
@@ -209,7 +226,7 @@ public class CustomerAuthController : ControllerBase
     }
 
     // PUT api/customer-auth/me. Updates this signed-in customer's own name.
-    [Authorize(AuthenticationSchemes = CustomerCookieDefaults.Scheme)]
+    [Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
     [HttpPut("me")]
     public async Task<IActionResult> UpdateMe(
         [FromBody] UpdateCustomerProfileRequest request,
@@ -227,7 +244,7 @@ public class CustomerAuthController : ControllerBase
     }
 
     // DELETE api/customer-auth/me. Keep order history; anonymize this profile.
-    [Authorize(AuthenticationSchemes = CustomerCookieDefaults.Scheme)]
+    [Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
     [HttpDelete("me")]
     public async Task<IActionResult> DeleteMe(CancellationToken cancellationToken)
     {
@@ -260,16 +277,16 @@ public class CustomerAuthController : ControllerBase
             await _db.SaveChangesAsync(cancellationToken);
         }
 
-        await HttpContext.SignOutAsync(CustomerCookieDefaults.Scheme);
+        
         return NoContent();
     }
 
     // POST api/customer-auth/logout
-    [Authorize(AuthenticationSchemes = CustomerCookieDefaults.Scheme)]
+    [Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
     [HttpPost("logout")]
-    public async Task<IActionResult> Logout()
+    public IActionResult Logout()
     {
-        await HttpContext.SignOutAsync(CustomerCookieDefaults.Scheme);
+        
         return NoContent();
     }
 
@@ -388,31 +405,6 @@ public class CustomerAuthController : ControllerBase
         return true;
     }
 
-    private async Task SignInCustomerAsync(Customer customer)
-    {
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, customer.Id.ToString()),
-            new(ClaimTypes.Name, customer.Name),
-            new(ClaimTypes.Role, "Customer")
-        };
-
-        if (!string.IsNullOrWhiteSpace(customer.Email))
-        {
-            claims.Add(new Claim(ClaimTypes.Email, customer.Email));
-        }
-
-        var identity = new ClaimsIdentity(claims, CustomerCookieDefaults.Scheme);
-        await HttpContext.SignInAsync(
-            CustomerCookieDefaults.Scheme,
-            new ClaimsPrincipal(identity),
-            new AuthenticationProperties
-            {
-                IsPersistent = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7)
-            });
-    }
-
     private static object CustomerResult(Customer customer) => new
     {
         customer.Id,
@@ -453,3 +445,4 @@ public class CustomerAuthController : ControllerBase
         return Convert.ToBase64String(hash);
     }
 }
+

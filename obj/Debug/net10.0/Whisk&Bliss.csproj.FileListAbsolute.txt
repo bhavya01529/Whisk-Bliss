@@ -167,4 +167,7 @@ C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\bin\Debug\net10.0\MailKit.dl
 C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\bin\Debug\net10.0\Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
 C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\bin\Debug\net10.0\MimeKit.Core.dll
 C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\obj\Debug\net10.0\Whisk&Bliss.sourcelink.json
+C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\bin\Debug\net10.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
+C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\bin\Debug\net10.0\Microsoft.Bcl.Cryptography.dll
 C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt

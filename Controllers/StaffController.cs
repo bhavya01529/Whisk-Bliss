@@ -1,238 +1,355 @@
-﻿using Microsoft.AspNetCore.Authentication.BearerToken;
+using System.Security.Claims;
+
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Whisk_Bliss.Data;
 using Whisk_Bliss.DTOs;
 using Whisk_Bliss.Models;
-using System.Security.Cryptography;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
+using Whisk_Bliss.Services;
 
-namespace Whisk_Bliss.Controllers
+namespace Whisk_Bliss.Controllers;
+
+[ApiController]
+[Route("api/staff")]
+[Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+public class StaffController : ControllerBase
 {
-	[Route("api/staff")]
-	[ApiController]
-	[Authorize] // start for here new 
-	public class StaffController : ControllerBase
-	{
-		private readonly UserManager<Staff> _userManager;
-		private readonly RoleManager<IdentityRole> _roleManager;
-		private readonly IConfiguration _configuration;
+    private static readonly TimeZoneInfo IndiaTimeZone =
+        TimeZoneInfo.FindSystemTimeZoneById(
+            OperatingSystem.IsWindows() ? "India Standard Time" : "Asia/Kolkata");
+    private readonly MyDbContext _db;
+    private readonly IPasswordHasher<Staff> _passwordHasher;
+    private readonly IJwtTokenService _jwtTokenService;
 
-		public StaffController(UserManager<Staff> userManager, RoleManager<IdentityRole> roleManager, IConfiguration configuration)
-		{
-			_userManager = userManager;
-			_roleManager = roleManager;
-			_configuration = configuration;
-		}
+    public StaffController(
+        MyDbContext db,
+        IPasswordHasher<Staff> passwordHasher,
+        IJwtTokenService jwtTokenService)
+    {
+        _db = db;
+        _passwordHasher = passwordHasher;
+        _jwtTokenService = jwtTokenService;
+    }
 
-		[HttpGet]
-		public async Task<IActionResult> GetAll()
-		{
-			var staffList = _userManager.Users.OrderBy(staff => staff.DisplayName).ToList();
+    // Public registration. StaffId is assigned by the server after insert.
+    [AllowAnonymous]
+    [HttpPost]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateStaffRequest request,
+        CancellationToken cancellationToken)
+    {
+        var email = NormalizeEmail(request.Email);
 
-			var response = new List<StaffResponse>();
+        if (await _db.Staff.AnyAsync(staff => staff.Email == email, cancellationToken))
+        {
+            return Conflict(new { message = "This email is already created." });
+        }
 
-			foreach(var staff in staffList)
-			{
-				response.Add(await ToResponse(staff));
-			}
+        var staff = new Staff
+        {
+            DisplayName = request.DisplayName.Trim(),
+            Email = email,
+            PhoneNumber = request.PhoneNumber.Trim(),
+            IsActive = true
+        };
 
-			return Ok(response);
-		}
+        staff.PasswordHash = _passwordHasher.HashPassword(staff, request.Password);
+        _db.Staff.Add(staff);
 
-		[HttpGet("{id}")]
-		public async Task<IActionResult> GetById(string id)
-		{
-			var staff = await _userManager.FindByIdAsync(id);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
 
-			if (staff is null)
-			{
-				return NotFound(new { message = "Staff account not found." });
-			}
+            // Id is a non-reused SQL identity; formatting it creates WB01, WB02, ...
+            staff.StaffId = $"WB{staff.Id:00}";
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is SqlException sqlException &&
+                  (sqlException.Number == 2601 || sqlException.Number == 2627))
+        {
+            return Conflict(new { message = "This email or staff ID is already in use." });
+        }
 
-			return Ok(await ToResponse(staff));
-		}
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = staff.Id },
+            ToResponse(staff));
+    }
 
-		[HttpPost]
-		public async Task<IActionResult> Create([FromBody] CreateStaffRequest request)
-		{
-			var email = request.Email.Trim();
+    // POST api/staff/login: starts an attendance session on successful login.
+    [AllowAnonymous]
+    [HttpPost("login")]
+    public async Task<IActionResult> Login(
+        [FromBody] StaffLoginRequest request,
+        CancellationToken cancellationToken)
+    {
+        var email = NormalizeEmail(request.Email);
+        var staff = await _db.Staff.SingleOrDefaultAsync(
+            item => item.Email == email,
+            cancellationToken);
 
-			var existingStaff = await _userManager.FindByEmailAsync(email);
-			if (existingStaff is not null)
-			{
-				return Conflict(new { message = "That email is already in use." });
-			}
+        if (staff is null || !staff.IsActive)
+        {
+            return Unauthorized(new { message = "Invalid email or password." });
+        }
 
-			var staff = new Staff
-			{
-				DisplayName = request.DisplayName.Trim(),
-				Email = email,
-				UserName = email,
-				IsActive = true,
-				EmailConfirmed = true
-			};
+        var result = _passwordHasher.VerifyHashedPassword(
+            staff,
+            staff.PasswordHash,
+            request.Password);
 
-			var createResult = await _userManager.CreateAsync(staff, request.password);
+        if (result == PasswordVerificationResult.Failed)
+        {
+            return Unauthorized(new { message = "Invalid email or password." });
+        }
 
-			if (!createResult.Succeeded)
-			{
-				return BadRequest(new
-				{
-					error = createResult.Errors.Select(error => error.Description)
-				});
-			}
+        if (result == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            staff.PasswordHash = _passwordHasher.HashPassword(staff, request.Password);
+        }
 
+        var openAttendance = await _db.StaffAttendances.AnyAsync(
+            item => item.StaffRecordId == staff.Id &&
+                    item.LogoutTimeIndia == null,
+            cancellationToken);
 
-			var roleResult = await _userManager.AddToRoleAsync(staff, "Staff");
+        if (!openAttendance)
+        {
+            _db.StaffAttendances.Add(new StaffAttendance
+            {
+                StaffRecordId = staff.Id,
+                LoginTimeIndia = IndiaNow()
+            });
+        }
 
-			if (!roleResult.Succeeded)
-			{
-				await _userManager.DeleteAsync(staff);
+        await _db.SaveChangesAsync(cancellationToken);
 
-				return BadRequest(new
-				{
-					error = roleResult.Errors.Select(error => error.Description)
-				});
-			}
+        var token = _jwtTokenService.CreateStaffToken(staff);
+        return Ok(new
+        {
+            accessToken = token.AccessToken,
+            tokenType = token.TokenType,
+            expiresAtUtc = token.ExpiresAtUtc,
+            staff = ToResponse(staff)
+        });
+    }
 
-			return CreatedAtAction(
-				nameof(GetById),
-				new { id = staff.Id },
-				await ToResponse(staff));
-		}
+    // POST api/staff/logout: closes this staff member's open attendance record.
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
+    {
+        var staffId = CurrentStaffDatabaseId();
 
-		[HttpPut("{id}")]
-		public async Task<IActionResult> Update(string id, [FromBody] UpdateStaffRequest request)
-		{
-			var staff = await _userManager.FindByIdAsync(id);
+        if (staffId is not null)
+        {
+            var attendance = await _db.StaffAttendances
+                .Where(item => item.StaffRecordId == staffId.Value &&
+                               item.LogoutTimeIndia == null)
+                .OrderByDescending(item => item.LoginTimeIndia)
+                .FirstOrDefaultAsync(cancellationToken);
 
-			if (staff is null)
-			{
-				return NotFound(new { message = "Staff account not found." });
-			}
-
-			var email = request.Email.Trim();
-
-			var otherAccountUsingEmail = await _userManager.FindByEmailAsync(email);
-			if (otherAccountUsingEmail is not null && otherAccountUsingEmail.Id != staff.Id)
-			{
-				return Conflict(new { message = "That email is already in use." });
-			}
-
-			staff.DisplayName = request.DisplayName.Trim();
-			staff.IsActive = request.IsActive;
-
-			var emailResult = await _userManager.SetEmailAsync(staff, email);
-			if (!emailResult.Succeeded)
-			{
-				return BadRequest(new
-				{
-					error = emailResult.Errors.Select(error => error.Description)
-				});
-			}
-
-			var usernameResult = await _userManager.SetUserNameAsync(staff, email);
-			if (!usernameResult.Succeeded)
-			{
-				return BadRequest(new
-				{
-					errors = usernameResult.Errors.Select(error => error.Description)
-				});
-			}
-
-			// Prevent on inactive staff account from singing in.
-			staff.LockoutEnabled = true;
-			staff.LockoutEnd = request.IsActive ? null : DateTimeOffset.MaxValue;
-
-			var updateresult = await _userManager.UpdateAsync(staff);
-
-			if (!updateresult.Succeeded)
-			{
-				return BadRequest(new
-				{
-					errors = updateresult.Errors.Select(error => error.Description)
-				});
-			}
-
-			await _userManager.UpdateSecurityStampAsync(staff);
-
-			return Ok(await ToResponse(staff));
-		}
+            if (attendance is not null)
+            {
+                attendance.LogoutTimeIndia = IndiaNow();
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+        }
 
 
+        return NoContent();
+    }
 
-		public async Task<IActionResult> Deactivate(string id)
-		{
-			var staff = await _userManager.FindByIdAsync(id);
+    // GET api/staff/attendance/me: this staff member's own attendance only.
+    [HttpGet("attendance/me")]
+    public async Task<IActionResult> GetMyAttendance(CancellationToken cancellationToken)
+    {
+        var staffDatabaseId = CurrentStaffDatabaseId();
 
-			if (staff is null)
-			{
-				return NotFound(new { message = "staff account not found." });
-			}
+        if (staffDatabaseId is null)
+        {
+            return Unauthorized();
+        }
 
-			staff.IsActive = false;
-			staff.LockoutEnabled = true;
-			staff.LockoutEnd = DateTimeOffset.MaxValue;
+        var staff = await _db.Staff
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                item => item.Id == staffDatabaseId.Value,
+                cancellationToken);
 
-			var result = await _userManager.UpdateAsync(staff);
+        if (staff is null)
+        {
+            return Unauthorized();
+        }
 
-			if (!result.Succeeded)
-			{
-				return BadRequest(new
-				{
-					errors = result.Errors.Select(error => error.Description)
-				});
-			}
+        var records = await _db.StaffAttendances
+            .AsNoTracking()
+            .Where(item => item.StaffRecordId == staff.Id)
+            .OrderByDescending(item => item.LoginTimeIndia)
+            .ToListAsync(cancellationToken);
 
-			await _userManager.UpdateSecurityStampAsync(staff);
+        var nowIndia = IndiaNow();
 
-			return NoContent();
+        var entries = records.Select(record =>
+        {
+            // Calculate duration from India-local timestamps.
+            var endTimeIndia = record.LogoutTimeIndia ?? nowIndia;
+            var hours = Math.Max(
+                0,
+                (endTimeIndia - record.LoginTimeIndia).TotalHours);
 
-		}
+            return new StaffAttendanceEntryResponse
+            {
+                StaffId = staff.StaffId,
+                LoginTimeIndia = ToIndiaDateTimeOffset(record.LoginTimeIndia),
+                LogoutTimeIndia = record.LogoutTimeIndia.HasValue
+                    ? ToIndiaDateTimeOffset(record.LogoutTimeIndia.Value)
+                    : null,
+                WorkedHours = Math.Round((decimal)hours, 2)
+            };
+        }).ToList();
 
+        return Ok(new StaffAttendanceResponse
+        {
+            StaffId = staff.StaffId,
+            TimeZone = "India Standard Time (IST, UTC+05:30)",
+            TotalWorkedHours = entries.Sum(entry => entry.WorkedHours),
+            Records = entries
+        });
+    }
 
-		public async Task<IActionResult> CreateFirstAdmin([FromHeader(Name = "X-Setup-Key")] string? setupKey, [FromBody] CreateStaffRequest request)
-		{
-			var configuredKey = _configuration["StaffBootsstrap:Key"];
+    private static DateTime IndiaNow() =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, IndiaTimeZone);
 
-			if (string.IsNullOrWhiteSpace(configuredKey) || string.IsNullOrWhiteSpace(setupKey) || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(configuredKey), Encoding.UTF8.GetBytes(setupKey)))
-			{
-				return Unauthorized(new { message = "Invalid setup key." });
-			}
+    private static DateTimeOffset ToIndiaDateTimeOffset(DateTime indiaLocalTime)
+    {
+        var unspecifiedTime = DateTime.SpecifyKind(
+            indiaLocalTime,
+            DateTimeKind.Unspecified);
 
-			// Only allow this setup action while there are no staff accounts.
-			if (await _userManager.Users.AnyAsync())
-			{
-				return Conflict(new { message = "The first Admin account already exists." });
-			}
+        return new DateTimeOffset(
+            unspecifiedTime,
+            IndiaTimeZone.GetUtcOffset(unspecifiedTime));
+    }
 
-			foreach(var rolename in new[] { "Admin", "Staff" })
-			{
+    // GET api/staff
+    [HttpGet]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var staff = await _db.Staff
+            .AsNoTracking()
+            .OrderBy(item => item.Id)
+            .ToListAsync(cancellationToken);
 
-			}
-		}
+        return Ok(staff.Select(ToResponse));
+    }
 
+    // GET api/staff/{id}
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetById(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var staff = await _db.Staff
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
 
+        return staff is null ? NotFound() : Ok(ToResponse(staff));
+    }
 
+    // PUT api/staff/{id}
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(
+        int id,
+        [FromBody] UpdateStaffRequest request,
+        CancellationToken cancellationToken)
+    {
+        var staff = await _db.Staff
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
 
-		private async Task<StaffResponse> ToResponse(Staff staff)
-		{
-			var roles = await _userManager.GetRolesAsync(staff);
+        if (staff is null)
+        {
+            return NotFound();
+        }
 
-			return new StaffResponse
-			{
-				Id = staff.Id,
-				DisplayName = staff.DisplayName,
-				Email = staff.Email ?? string.Empty,
-				IsActive = staff.IsActive,
-				Role = roles.FirstOrDefault() ?? "Staff"
-			};
-		}
-		
+        var email = NormalizeEmail(request.Email);
 
+        if (await _db.Staff.AnyAsync(
+                item => item.Email == email && item.Id != id,
+                cancellationToken))
+        {
+            return Conflict(new { message = "This email is already created." });
+        }
 
-	}
+        staff.DisplayName = request.DisplayName.Trim();
+        staff.Email = email;
+        staff.PhoneNumber = request.PhoneNumber.Trim();
+        staff.IsActive = request.IsActive;
+
+        if (!string.IsNullOrWhiteSpace(request.Password))
+        {
+            staff.PasswordHash = _passwordHasher.HashPassword(staff, request.Password);
+        }
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is SqlException sqlException &&
+                  (sqlException.Number == 2601 || sqlException.Number == 2627))
+        {
+            return Conflict(new { message = "This email is already created." });
+        }
+
+        return Ok(ToResponse(staff));
+    }
+
+    // DELETE api/staff/{id}: deactivate; retain staff ID and attendance history.
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Deactivate(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var staff = await _db.Staff
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        if (staff is null)
+        {
+            return NotFound();
+        }
+
+        staff.IsActive = false;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return NoContent();
+    }
+
+    private int? CurrentStaffDatabaseId()
+    {
+        var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return int.TryParse(value, out var id) ? id : null;
+    }
+
+    private static string NormalizeEmail(string email) =>
+        email.Trim().ToLowerInvariant();
+
+    // Never include PasswordHash in API output.
+    private static StaffResponse ToResponse(Staff staff) =>
+        new()
+        {
+            Id = staff.Id,
+            StaffId = staff.StaffId,
+            DisplayName = staff.DisplayName,
+            Email = staff.Email,
+            PhoneNumber = staff.PhoneNumber,
+            IsActive = staff.IsActive
+        };
 }
+
+
+
+
