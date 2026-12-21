@@ -74,10 +74,17 @@ public sealed class JwtTokenService : IJwtTokenService
 
         var now = DateTime.UtcNow;
         var expires = now.AddMinutes(20);
+        var jti = Guid.NewGuid().ToString();
+
+        var tokenClaims = new List<Claim>(claims)
+        {
+            new(JwtRegisteredClaimNames.Jti, jti)
+        };
+
         var token = new JwtSecurityToken(
             issuer: settings["Issuer"],
             audience: settings["Audience"],
-            claims: claims,
+            claims: tokenClaims,
             notBefore: now,
             expires: expires,
             signingCredentials: new SigningCredentials(

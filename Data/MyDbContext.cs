@@ -56,6 +56,12 @@ public class MyDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<OrderItem>()
+            .HasOne(orderItem => orderItem.menuItem)
+            .WithMany()
+            .HasForeignKey(orderItem => orderItem.MenuItemId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Entity<CustomerOtpChallenge>()
             .Property(challenge => challenge.Purpose)
             .HasMaxLength(30)

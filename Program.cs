@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Whisk_Bliss.Data;
@@ -14,6 +15,22 @@ using Whisk_Bliss.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AngularFrontend", policy =>
+    {
+        policy
+            .WithOrigins(
+                "http://localhost:4200",
+                "http://localhost:61684",
+                "http://localhost:50928",
+                "http://localhost:56932",
+                "http://localhost:4300")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 builder.Services.AddOpenApi(options =>
 {
     // Add the Bearer scheme to OpenAPI so Swagger UI displays its Authorize button.
@@ -113,6 +130,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseCors("AngularFrontend");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -150,6 +168,14 @@ void ConfigureJwt(
             var tokenType = context.Principal?.FindFirst("token_type")?.Value;
             if (tokenType != expectedTokenType)
                 context.Fail("This token is for a different account type.");
+
+          //  var revocationService = context.HttpContext.RequestServices.GetRequiredService<ITokenRevocationService>();
+          //  var jti = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Jti);
+
+          //  if (revocationService.IsTokenRevoked(jti))
+          //  {
+           //     context.Fail("This token has been revoked.");
+           // }
 
             return Task.CompletedTask;
         }

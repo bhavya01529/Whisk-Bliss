@@ -117,6 +117,9 @@ namespace Whisk_Bliss.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CategoryName")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -431,7 +434,7 @@ namespace Whisk_Bliss.Migrations
                     b.HasOne("Whisk_Bliss.Models.MenuItem", "menuItem")
                         .WithMany()
                         .HasForeignKey("MenuItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Whisk_Bliss.Models.Order", "order")

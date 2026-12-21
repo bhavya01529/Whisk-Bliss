@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -28,6 +28,7 @@ public class CustomerAuthController : ControllerBase
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<CustomerAuthController> _logger;
     private readonly IJwtTokenService _jwtTokenService;
+   // private readonly ITokenRevocationService _tokenRevocationService;
 
     public CustomerAuthController(
         MyDbContext db,
@@ -43,7 +44,9 @@ public class CustomerAuthController : ControllerBase
         _environment = environment;
         _logger = logger;
         _jwtTokenService = jwtTokenService;
-    }
+		//_tokenRevocationService = tokenRevocationService;
+
+	}
 
     // POST api/customer-auth/register
     [AllowAnonymous]
@@ -277,16 +280,32 @@ public class CustomerAuthController : ControllerBase
             await _db.SaveChangesAsync(cancellationToken);
         }
 
-        
+       // RevokeCurrentToken();
         return NoContent();
     }
 
-    // POST api/customer-auth/logout
-    [Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
+	//private void RevokeCurrentToken() // ⭐ ADDED
+	//{
+	//	var jti = User.FindFirstValue(JwtRegisteredClaimNames.Jti);
+	//	if (string.IsNullOrWhiteSpace(jti))
+	//		return;
+
+	//	var expClaim = User.FindFirstValue(JwtRegisteredClaimNames.Exp);
+	//	var expiresAtUtc = long.TryParse(expClaim, out var unixSeconds) // ⭐ CHANGED
+	//		? DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime
+	//		: DateTime.UtcNow.AddMinutes(20);
+
+	//	_tokenRevocationService.RevokeToken(jti, expiresAtUtc);
+	//}
+
+
+
+	// POST api/customer-auth/logout
+	[Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
     [HttpPost("logout")]
     public IActionResult Logout()
     {
-        
+       // RevokeCurrentToken();
         return NoContent();
     }
 

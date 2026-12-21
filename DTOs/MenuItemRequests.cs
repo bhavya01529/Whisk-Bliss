@@ -6,9 +6,8 @@ public sealed class MenuItemWriteRequest
 {
     [Range(1, int.MaxValue)]
     public int CategoryId { get; set; }
-
-    [Required, StringLength(120, MinimumLength = 2)]
-    public string Name { get; set; } = "";
+    public string? CategoryName { get; set; }
+	public string Name { get; set; } = "";
 
     [StringLength(1000)]
     public string? Description { get; set; }

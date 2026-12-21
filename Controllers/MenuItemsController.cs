@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Whisk_Bliss.Data;
 using Whisk_Bliss.DTOs;
 using Whisk_Bliss.Models;
+using Whisk_Bliss.Services;
 
 namespace Whisk_Bliss.Controllers;
 
@@ -11,8 +13,17 @@ namespace Whisk_Bliss.Controllers;
 public class MenuItemsController : ControllerBase
 {
     private readonly MyDbContext _db;
+	//private static readonly TimeZoneInfo IndiaTimeZone = TimeZoneInfo.FindSystemTimeZoneById(OperatingSystem.IsWindows() ? "India Standard Time" : "Aisa/Kolkata");
+	// private static DateTime InidaNow() => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, IndiaTimeZone);
 
-    public MenuItemsController(MyDbContext db)
+	private static readonly TimeZoneInfo IndiaTimeZone =
+	TimeZoneInfo.FindSystemTimeZoneById(
+		OperatingSystem.IsWindows() ? "India Standard Time" : "Asia/Kolkata");
+
+	private static DateTime IndiaNow() =>
+		TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, IndiaTimeZone);
+
+	public MenuItemsController(MyDbContext db)
     {
         _db = db;
     }
@@ -53,6 +64,7 @@ public class MenuItemsController : ControllerBase
 
     // GET api/menu-items/all
     // Includes unavailable and inactive items.
+    [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
     [HttpGet("all")]
     public async Task<ActionResult<List<MenuItemResponse>>> GetAllMenuItems(
         CancellationToken cancellationToken)
@@ -66,6 +78,7 @@ public class MenuItemsController : ControllerBase
     }
 
     // GET api/menu-items/all/5
+    [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
     [HttpGet("all/{id:int}", Name = "GetMenuItemByIdForCrud")]
     public async Task<ActionResult<MenuItemResponse>> GetMenuItemByIdForCrud(
         int id,
@@ -78,23 +91,27 @@ public class MenuItemsController : ControllerBase
     }
 
     // POST api/menu-items
+    [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
     [HttpPost]
     public async Task<ActionResult<MenuItemResponse>> CreateMenuItem(
         [FromBody] MenuItemWriteRequest request,
         CancellationToken cancellationToken)
     {
-        var categoryExists = await _db.Categories
-            .AnyAsync(category => category.Id == request.CategoryId, cancellationToken);
+        //var categoryExists = await _db.Categories
+        //    .AnyAsync(category => category.Id == request.CategoryId, cancellationToken);
 
-        if (!categoryExists)
+        var category = await _db.Categories.FirstOrDefaultAsync(category => category.Id == request.CategoryId, cancellationToken);
+
+        if (category is null)
         {
             return BadRequest(new { message = "The selected category does not exist." });
         }
 
-        var now = DateTime.UtcNow;
+        var now = IndiaNow();
         var item = new MenuItem
         {
             categoryId = request.CategoryId,
+            CategoryName = category.Name,
             Name = request.Name.Trim(),
             Description = request.Description?.Trim(),
             basePrice = request.BasePrice,
@@ -118,6 +135,7 @@ public class MenuItemsController : ControllerBase
     }
 
     // PUT api/menu-items/5
+    [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<MenuItemResponse>> UpdateMenuItem(
         int id,
@@ -132,22 +150,26 @@ public class MenuItemsController : ControllerBase
             return NotFound();
         }
 
-        var categoryExists = await _db.Categories
-            .AnyAsync(category => category.Id == request.CategoryId, cancellationToken);
+        // var categoryExists = await _db.Categories
+        //   .AnyAsync(category => category.Id == request.CategoryId, cancellationToken);
 
-        if (!categoryExists)
+        var category = await _db.Categories.FirstOrDefaultAsync(category => category.Id == request.CategoryId, cancellationToken);
+
+
+        if (category is null)
         {
             return BadRequest(new { message = "The selected category does not exist." });
         }
 
         item.categoryId = request.CategoryId;
+        item.CategoryName = category.Name;
         item.Name = request.Name.Trim();
         item.Description = request.Description?.Trim();
         item.basePrice = request.BasePrice;
         item.ImageUrl = request.ImageUrl?.Trim();
         item.isAvailable = request.IsAvailable;
         item.isActive = request.IsActive;
-        item.UpdatedAt = DateTime.UtcNow;
+        item.UpdatedAt = IndiaNow();
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -159,6 +181,7 @@ public class MenuItemsController : ControllerBase
 
     // Logical delete: keep old order records and hide the item from customers.
     // DELETE api/menu-items/5
+    [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteMenuItem(
         int id,
@@ -169,15 +192,27 @@ public class MenuItemsController : ControllerBase
 
         if (item is null)
         {
-            return NotFound();
+            return NotFound(new { message = "Menu item not found." });
+        }
+
+        var isUsedInOrders = await _db.OrderItems.AnyAsync(orderItem => orderItem.MenuItemId == id, cancellationToken);
+
+        if (isUsedInOrders)
+        {
+            return Conflict(new
+            {
+                message = "This menu item is in past orders, so it cannot be permanently deleted. it has been deactivated instead."
+            });
         }
 
         // Keep the database row so previous OrderItems can still refer to it.
-        item.isActive = false;
-        item.isAvailable = false;
-        item.UpdatedAt = DateTime.UtcNow;
+        //item.isActive = false;
+        //item.isAvailable = false;
+        // item.UpdatedAt = DateTime.UtcNow;
 
+        _db.MenuItems.Remove(item);
         await _db.SaveChangesAsync(cancellationToken);
+
         return NoContent();
     }
 
@@ -187,7 +222,7 @@ public class MenuItemsController : ControllerBase
         {
             Id = item.Id,
             CategoryId = item.categoryId,
-            CategoryName = item.category != null && item.category.isActive
+            CategoryName = item.category != null
                 ? item.category.Name
                 : null,
             Name = item.Name,
@@ -200,4 +235,6 @@ public class MenuItemsController : ControllerBase
             UpdatedAt = item.UpdatedAt
         });
     }
+
+    
 }
