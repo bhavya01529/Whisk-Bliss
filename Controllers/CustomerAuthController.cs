@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -459,9 +460,39 @@ public class CustomerAuthController : ControllerBase
 
     private string HashOtp(int customerId, string purpose, string code)
     {
-        var input = Encoding.UTF8.GetBytes($"{customerId}:{purpose}:{code}");
+        // The value may have been copied from an email/UI using a non-ASCII
+        // decimal digit set. Canonicalize it before hashing so generation and
+        // verification use the same representation.
+        var normalizedCode = NormalizeOtpCode(code);
+        var input = Encoding.UTF8.GetBytes($"{customerId}:{purpose}:{normalizedCode}");
         var hash = HMACSHA256.HashData(GetHashKey(), input);
         return Convert.ToBase64String(hash);
+    }
+
+    private static string NormalizeOtpCode(string code)
+    {
+        var trimmed = code.Trim();
+        var normalized = new StringBuilder(trimmed.Length);
+
+        foreach (var character in trimmed)
+        {
+            if (character is >= '0' and <= '9')
+            {
+                normalized.Append(character);
+                continue;
+            }
+
+            var digit = CharUnicodeInfo.GetDecimalDigitValue(character);
+            if (digit >= 0)
+            {
+                normalized.Append((char)('0' + digit));
+                continue;
+            }
+
+            normalized.Append(character);
+        }
+
+        return normalized.ToString();
     }
 }
 

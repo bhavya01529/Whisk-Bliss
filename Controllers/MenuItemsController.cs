@@ -28,16 +28,20 @@ public class MenuItemsController : ControllerBase
         _db = db;
     }
 
-    // Public customer menu: only items that are active, available, and in an active category.
+    // Customer menu: only authenticated customers can view active, available items.
     // GET api/menu-items
+    [Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
     [HttpGet]
     public async Task<ActionResult<List<MenuItemResponse>>> GetMenuItems(
+        [FromQuery] int? categoryId,
         CancellationToken cancellationToken)
     {
-        var items = await ResponseQuery()
-            .Where(item => item.IsActive &&
-                           item.IsAvailable &&
-                           item.CategoryName != null)
+        if (categoryId is <= 0)
+        {
+            return BadRequest(new { message = "Category ID must be greater than zero." });
+        }
+
+        var items = await ResponseQuery(availableOnly: true, categoryId)
             .OrderBy(item => item.CategoryName)
             .ThenBy(item => item.Name)
             .ToListAsync(cancellationToken);
@@ -45,18 +49,16 @@ public class MenuItemsController : ControllerBase
         return Ok(items);
     }
 
-    // Public customer menu: one currently orderable item.
+    // Customer menu: one currently orderable item.
     // GET api/menu-items/5
+    [Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<MenuItemResponse>> GetMenuItem(
         int id,
         CancellationToken cancellationToken)
     {
-        var item = await ResponseQuery()
-            .Where(menuItem => menuItem.Id == id &&
-                               menuItem.IsActive &&
-                               menuItem.IsAvailable &&
-                               menuItem.CategoryName != null)
+        var item = await ResponseQuery(availableOnly: true)
+            .Where(menuItem => menuItem.Id == id)
             .FirstOrDefaultAsync(cancellationToken);
 
         return item is null ? NotFound() : Ok(item);
@@ -216,9 +218,26 @@ public class MenuItemsController : ControllerBase
         return NoContent();
     }
 
-    private IQueryable<MenuItemResponse> ResponseQuery()
+    private IQueryable<MenuItemResponse> ResponseQuery(
+        bool availableOnly = false,
+        int? categoryId = null)
     {
-        return _db.MenuItems.AsNoTracking().Select(item => new MenuItemResponse
+        var query = _db.MenuItems.AsNoTracking().AsQueryable();
+
+        if (availableOnly)
+        {
+            query = query.Where(item => item.isActive &&
+                                        item.isAvailable &&
+                                        item.category != null &&
+                                        item.category.isActive);
+        }
+
+        if (categoryId.HasValue)
+        {
+            query = query.Where(item => item.categoryId == categoryId.Value);
+        }
+
+        return query.Select(item => new MenuItemResponse
         {
             Id = item.Id,
             CategoryId = item.categoryId,
