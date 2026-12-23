@@ -305,7 +305,10 @@ using Microsoft.EntityFrameworkCore;
 using Whisk_Bliss.DTOs;
 //using Whisk_Bliss.DTOs.Orders;
 using Whisk_Bliss.Models;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Whisk_Bliss.Data;
+using Whisk_Bliss.Services;
 
 namespace Whisk_Bliss.Controllers
 {
@@ -423,8 +426,16 @@ namespace Whisk_Bliss.Controllers
 		}
 
 		[HttpGet("customer/{customerId:int}")]
+		[Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
 		public async Task<ActionResult<IEnumerable<OrderResponseDto>>> GetCustomerOrders(int customerId)
 		{
+			var signedInCustomerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+			if (!int.TryParse(signedInCustomerId, out var authenticatedCustomerId) ||
+				authenticatedCustomerId != customerId)
+			{
+				return Forbid();
+			}
+
 			var orders = await _context.Orders
 				.Include(o => o.customer)
 				.Include(o => o.Items)
