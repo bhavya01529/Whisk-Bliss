@@ -61,5 +61,30 @@
     "C:\\Users\\bhavy\\.nuget\\packages\\system.security.cryptography.pkcs\\9.0.21\\system.security.cryptography.pkcs.9.0.21.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\system.security.cryptography.protecteddata\\9.0.11\\system.security.cryptography.protecteddata.9.0.11.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "Package 'Microsoft.AspNetCore.Identity.EntityFrameworkCore' 10.0.13 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc",
+      "projectPath": "C:\\Users\\bhavy\\source\\repos\\Whisk&Bliss\\Whisk&Bliss\\Whisk&Bliss.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\bhavy\\source\\repos\\Whisk&Bliss\\Whisk&Bliss\\Whisk&Bliss.csproj",
+      "libraryId": "Microsoft.AspNetCore.Identity.EntityFrameworkCore",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg",
+      "projectPath": "C:\\Users\\bhavy\\source\\repos\\Whisk&Bliss\\Whisk&Bliss\\Whisk&Bliss.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\bhavy\\source\\repos\\Whisk&Bliss\\Whisk&Bliss\\Whisk&Bliss.csproj",
+      "libraryId": "Microsoft.Bcl.Cryptography",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
 }

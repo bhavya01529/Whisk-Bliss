@@ -327,9 +327,17 @@ namespace Whisk_Bliss.Controllers
 			_context = context;
 		}
 
+		[Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
 		[HttpPost]
 		public async Task<ActionResult<OrderResponseDto>> CreateOrder([FromBody] CreateOrderDto dto)
 		{
+			var signedInCustomerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+			if (!int.TryParse(signedInCustomerId, out var authenticatedCustomerId) ||
+				authenticatedCustomerId != dto.CustomerId)
+			{
+				return Forbid();
+			}
+
 			if (dto.Items == null || dto.Items.Count == 0)
 				return BadRequest("Order must contain at least one item.");
 
@@ -404,6 +412,7 @@ namespace Whisk_Bliss.Controllers
 			return CreatedAtAction(nameof(GetOrderById), new { id = order.Id }, MapToResponseDto(created!));
 		}
 
+		[Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
 		[HttpGet]
 		public async Task<ActionResult<IEnumerable<OrderResponseDto>>> GetAllOrders([FromQuery] string? status = null)
 		{
@@ -447,6 +456,7 @@ namespace Whisk_Bliss.Controllers
 			return Ok(orders.Select(MapToResponseDto));
 		}
 
+		[Authorize(AuthenticationSchemes = JwtSchemes.Staff + "," + JwtSchemes.Customer)]
 		[HttpGet("{id:int}")]
 		public async Task<ActionResult<OrderResponseDto>> GetOrderById(int id)
 		{
@@ -454,9 +464,25 @@ namespace Whisk_Bliss.Controllers
 			if (order == null)
 				return NotFound($"Order with ID {id} not found.");
 
+			var tokenType = User.FindFirstValue("token_type");
+			if (tokenType == "customer")
+			{
+				var signedInCustomerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+				if (!int.TryParse(signedInCustomerId, out var authenticatedCustomerId) ||
+					authenticatedCustomerId != order.CustomerId)
+				{
+					return Forbid();
+				}
+			}
+			else if (tokenType != "staff")
+			{
+				return Forbid();
+			}
+
 			return Ok(MapToResponseDto(order));
 		}
 
+		[Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
 		[HttpPut("{id:int}/status")]
 		public async Task<ActionResult<OrderResponseDto>> UpdateOrderStatus(int id, [FromBody] UpdateOrderStatusDto dto)
 		{
@@ -485,6 +511,7 @@ namespace Whisk_Bliss.Controllers
 			return Ok(MapToResponseDto(order));
 		}
 
+		[Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
 		[HttpDelete("{id:int}")]
 		public async Task<IActionResult> DeleteOrder(int id)
 		{

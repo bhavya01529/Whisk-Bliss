@@ -181,7 +181,7 @@ public class MenuItemsController : ControllerBase
         return Ok(response);
     }
 
-    // Logical delete: keep old order records and hide the item from customers.
+    // Delete menu items only when no past order references them.
     // DELETE api/menu-items/5
     [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
     [HttpDelete("{id:int}")]
@@ -203,14 +203,9 @@ public class MenuItemsController : ControllerBase
         {
             return Conflict(new
             {
-                message = "This menu item is in past orders, so it cannot be permanently deleted. it has been deactivated instead."
+                message = "This menu item is in past orders and cannot be deleted."
             });
         }
-
-        // Keep the database row so previous OrderItems can still refer to it.
-        //item.isActive = false;
-        //item.isAvailable = false;
-        // item.UpdatedAt = DateTime.UtcNow;
 
         _db.MenuItems.Remove(item);
         await _db.SaveChangesAsync(cancellationToken);
