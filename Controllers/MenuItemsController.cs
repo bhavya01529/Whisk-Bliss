@@ -28,7 +28,7 @@ public class MenuItemsController : ControllerBase
         _db = db;
     }
 
-    // Customer menu: only authenticated customers can view active, available items.
+    // Customer menu: authenticated customers can view active items, including unavailable ones.
     // GET api/menu-items
     [Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
     [HttpGet]
@@ -41,7 +41,7 @@ public class MenuItemsController : ControllerBase
             return BadRequest(new { message = "Category ID must be greater than zero." });
         }
 
-        var items = await ResponseQuery(availableOnly: true, categoryId)
+        var items = await ResponseQuery(customerMenu: true, categoryId: categoryId)
             .OrderBy(item => item.CategoryName)
             .ThenBy(item => item.Name)
             .ToListAsync(cancellationToken);
@@ -215,16 +215,21 @@ public class MenuItemsController : ControllerBase
 
     private IQueryable<MenuItemResponse> ResponseQuery(
         bool availableOnly = false,
-        int? categoryId = null)
+        int? categoryId = null,
+        bool customerMenu = false)
     {
         var query = _db.MenuItems.AsNoTracking().AsQueryable();
 
-        if (availableOnly)
+        if (availableOnly || customerMenu)
         {
             query = query.Where(item => item.isActive &&
-                                        item.isAvailable &&
                                         item.category != null &&
                                         item.category.isActive);
+        }
+
+        if (availableOnly)
+        {
+            query = query.Where(item => item.isAvailable);
         }
 
         if (categoryId.HasValue)
