@@ -21,6 +21,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     // GET api/categories - all categories for staff CRUD.
+    [Authorize(Policy = AccessPolicies.CategoriesRead)]
     [HttpGet]
     public async Task<ActionResult<List<CategoryResponse>>> GetCategories(
         CancellationToken cancellationToken)
@@ -35,6 +36,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     // GET api/categories/active - active choices for the menu item form.
+    [Authorize(Policy = AccessPolicies.CategoriesRead)]
     [HttpGet("active")]
     public async Task<ActionResult<List<CategoryResponse>>> GetActiveCategories(
         CancellationToken cancellationToken)
@@ -50,6 +52,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     // GET api/categories/5
+    [Authorize(Policy = AccessPolicies.CategoriesRead)]
     [HttpGet("{id:int}", Name = "GetCategoryById")]
     public async Task<ActionResult<CategoryResponse>> GetCategory(
         int id,
@@ -63,6 +66,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     // POST api/categories
+    [Authorize(Policy = AccessPolicies.CategoriesManage)]
     [HttpPost]
     public async Task<ActionResult<CategoryResponse>> CreateCategory(
         [FromBody] CategoryWriteRequest request,
@@ -95,6 +99,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     // PUT api/categories/5
+    [Authorize(Policy = AccessPolicies.CategoriesManage)]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<CategoryResponse>> UpdateCategory(
         int id,
@@ -138,6 +143,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     // DELETE api/categories/5 - block deletion while menu items use the category.
+    [Authorize(Policy = AccessPolicies.CategoriesManage)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteCategory(
         int id,

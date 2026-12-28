@@ -57,7 +57,9 @@ public class MenuItemsController : ControllerBase
         int id,
         CancellationToken cancellationToken)
     {
-        var item = await ResponseQuery(availableOnly: true)
+        // Include availability so product details can explain why an item
+        // cannot currently be purchased.
+        var item = await ResponseQuery(customerMenu: true)
             .Where(menuItem => menuItem.Id == id)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -67,6 +69,7 @@ public class MenuItemsController : ControllerBase
     // GET api/menu-items/all
     // Includes unavailable and inactive items.
     [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+    [Authorize(Policy = AccessPolicies.MenuRead)]
     [HttpGet("all")]
     public async Task<ActionResult<List<MenuItemResponse>>> GetAllMenuItems(
         CancellationToken cancellationToken)
@@ -81,6 +84,7 @@ public class MenuItemsController : ControllerBase
 
     // GET api/menu-items/all/5
     [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+    [Authorize(Policy = AccessPolicies.MenuRead)]
     [HttpGet("all/{id:int}", Name = "GetMenuItemByIdForCrud")]
     public async Task<ActionResult<MenuItemResponse>> GetMenuItemByIdForCrud(
         int id,
@@ -94,6 +98,7 @@ public class MenuItemsController : ControllerBase
 
     // POST api/menu-items
     [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+    [Authorize(Policy = AccessPolicies.MenuManage)]
     [HttpPost]
     public async Task<ActionResult<MenuItemResponse>> CreateMenuItem(
         [FromBody] MenuItemWriteRequest request,
@@ -107,6 +112,11 @@ public class MenuItemsController : ControllerBase
         if (category is null)
         {
             return BadRequest(new { message = "The selected category does not exist." });
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return BadRequest(new { message = "Product name is required." });
         }
 
         var now = IndiaNow();
@@ -138,6 +148,7 @@ public class MenuItemsController : ControllerBase
 
     // PUT api/menu-items/5
     [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+    [Authorize(Policy = AccessPolicies.MenuManage)]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<MenuItemResponse>> UpdateMenuItem(
         int id,
@@ -163,6 +174,11 @@ public class MenuItemsController : ControllerBase
             return BadRequest(new { message = "The selected category does not exist." });
         }
 
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return BadRequest(new { message = "Product name is required." });
+        }
+
         item.categoryId = request.CategoryId;
         item.CategoryName = category.Name;
         item.Name = request.Name.Trim();
@@ -181,9 +197,11 @@ public class MenuItemsController : ControllerBase
         return Ok(response);
     }
 
-    // Delete menu items only when no past order references them.
+    // Deactivate products referenced by order history; permanently remove only
+    // products that have never been ordered.
     // DELETE api/menu-items/5
     [Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+    [Authorize(Policy = AccessPolicies.MenuManage)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteMenuItem(
         int id,
@@ -194,23 +212,29 @@ public class MenuItemsController : ControllerBase
 
         if (item is null)
         {
-            return NotFound(new { message = "Menu item not found." });
+            return NotFound(new { message = "Product not found." });
         }
 
         var isUsedInOrders = await _db.OrderItems.AnyAsync(orderItem => orderItem.MenuItemId == id, cancellationToken);
 
         if (isUsedInOrders)
         {
-            return Conflict(new
+            item.isActive = false;
+            item.isAvailable = false;
+            item.UpdatedAt = IndiaNow();
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return Ok(new
             {
-                message = "This menu item is in past orders and cannot be deleted."
+                message = "Product was deactivated because it is part of order history.",
+                deactivated = true
             });
         }
 
         _db.MenuItems.Remove(item);
         await _db.SaveChangesAsync(cancellationToken);
 
-        return NoContent();
+        return Ok(new { message = "Product was deleted.", deactivated = false });
     }
 
     private IQueryable<MenuItemResponse> ResponseQuery(

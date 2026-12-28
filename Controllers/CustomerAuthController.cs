@@ -304,9 +304,27 @@ public class CustomerAuthController : ControllerBase
 	// POST api/customer-auth/logout
 	[Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
     [HttpPost("logout")]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
-       // RevokeCurrentToken();
+        var tokenId = User.FindFirstValue(JwtRegisteredClaimNames.Jti);
+        if (!string.IsNullOrWhiteSpace(tokenId) &&
+            !await _db.RevokedTokens.AnyAsync(
+                item => item.TokenId == tokenId,
+                cancellationToken))
+        {
+            var expiresAtUtc = DateTime.UtcNow.AddMinutes(20);
+            var expValue = User.FindFirstValue(JwtRegisteredClaimNames.Exp);
+            if (long.TryParse(expValue, out var unixSeconds))
+                expiresAtUtc = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime;
+
+            _db.RevokedTokens.Add(new RevokedToken
+            {
+                TokenId = tokenId,
+                ExpiresAtUtc = expiresAtUtc
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
         return NoContent();
     }
 

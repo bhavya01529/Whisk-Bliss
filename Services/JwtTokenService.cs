@@ -19,7 +19,10 @@ public sealed record AccessTokenResult(
 public interface IJwtTokenService
 {
     AccessTokenResult CreateCustomerToken(Customer customer);
-    AccessTokenResult CreateStaffToken(Staff staff);
+    AccessTokenResult CreateStaffToken(
+        Staff staff,
+        IEnumerable<string> roleNames,
+        IEnumerable<string> permissionNames);
 }
 
 public sealed class JwtTokenService : IJwtTokenService
@@ -46,7 +49,10 @@ public sealed class JwtTokenService : IJwtTokenService
         return CreateToken("Jwt:Customer", claims);
     }
 
-    public AccessTokenResult CreateStaffToken(Staff staff)
+    public AccessTokenResult CreateStaffToken(
+        Staff staff,
+        IEnumerable<string> roleNames,
+        IEnumerable<string> permissionNames)
     {
         var claims = new List<Claim>
         {
@@ -54,8 +60,16 @@ public sealed class JwtTokenService : IJwtTokenService
             new(ClaimTypes.Name, staff.DisplayName),
             new(ClaimTypes.Email, staff.Email),
             new("staff_id", staff.StaffId),
+            new("authz_version", staff.AuthorizationVersion.ToString()),
             new("token_type", "staff")
         };
+
+        claims.AddRange(roleNames
+            .Distinct(StringComparer.Ordinal)
+            .Select(roleName => new Claim(ClaimTypes.Role, roleName)));
+        claims.AddRange(permissionNames
+            .Distinct(StringComparer.Ordinal)
+            .Select(permissionName => new Claim("permission", permissionName)));
 
         return CreateToken("Jwt:Staff", claims);
     }

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "y/pkB+Rkx3c=",
+  "dgSpecHash": "eBxVTMgf1gM=",
   "success": true,
   "projectFilePath": "C:\\Users\\bhavy\\source\\repos\\Whisk&Bliss\\Whisk&Bliss\\Whisk&Bliss.csproj",
   "expectedPackageFiles": [
@@ -9,10 +9,10 @@
     "C:\\Users\\bhavy\\.nuget\\packages\\humanizer.core\\2.14.1\\humanizer.core.2.14.1.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\mailkit\\5.0.0\\mailkit.5.0.0.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.aspnetcore.authentication.jwtbearer\\10.0.13\\microsoft.aspnetcore.authentication.jwtbearer.10.0.13.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.aspnetcore.identity.entityframeworkcore\\10.0.13\\microsoft.aspnetcore.identity.entityframeworkcore.10.0.13.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.aspnetcore.identity.entityframeworkcore\\10.0.16\\microsoft.aspnetcore.identity.entityframeworkcore.10.0.16.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.aspnetcore.openapi\\10.0.13\\microsoft.aspnetcore.openapi.10.0.13.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.bcl.asyncinterfaces\\8.0.0\\microsoft.bcl.asyncinterfaces.8.0.0.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.bcl.cryptography\\10.0.2\\microsoft.bcl.cryptography.10.0.2.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.bcl.cryptography\\10.0.16\\microsoft.bcl.cryptography.10.0.16.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.build.framework\\18.0.2\\microsoft.build.framework.18.0.2.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.codeanalysis.analyzers\\3.11.0\\microsoft.codeanalysis.analyzers.3.11.0.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.codeanalysis.common\\5.0.0\\microsoft.codeanalysis.common.5.0.0.nupkg.sha512",
@@ -20,16 +20,16 @@
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.codeanalysis.csharp.workspaces\\5.0.0\\microsoft.codeanalysis.csharp.workspaces.5.0.0.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.codeanalysis.workspaces.common\\5.0.0\\microsoft.codeanalysis.workspaces.common.5.0.0.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.codeanalysis.workspaces.msbuild\\5.0.0\\microsoft.codeanalysis.workspaces.msbuild.5.0.0.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.data.sqlclient\\6.1.7\\microsoft.data.sqlclient.6.1.7.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.data.sqlclient\\6.1.8\\microsoft.data.sqlclient.6.1.8.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.data.sqlclient.sni.runtime\\6.0.3\\microsoft.data.sqlclient.sni.runtime.6.0.3.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore\\10.0.13\\microsoft.entityframeworkcore.10.0.13.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.abstractions\\10.0.13\\microsoft.entityframeworkcore.abstractions.10.0.13.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.analyzers\\10.0.13\\microsoft.entityframeworkcore.analyzers.10.0.13.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.design\\10.0.13\\microsoft.entityframeworkcore.design.10.0.13.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.relational\\10.0.13\\microsoft.entityframeworkcore.relational.10.0.13.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.sqlserver\\10.0.13\\microsoft.entityframeworkcore.sqlserver.10.0.13.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.tools\\10.0.13\\microsoft.entityframeworkcore.tools.10.0.13.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.extensions.dependencymodel\\10.0.13\\microsoft.extensions.dependencymodel.10.0.13.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore\\10.0.16\\microsoft.entityframeworkcore.10.0.16.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.abstractions\\10.0.16\\microsoft.entityframeworkcore.abstractions.10.0.16.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.analyzers\\10.0.16\\microsoft.entityframeworkcore.analyzers.10.0.16.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.design\\10.0.16\\microsoft.entityframeworkcore.design.10.0.16.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.relational\\10.0.16\\microsoft.entityframeworkcore.relational.10.0.16.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.sqlserver\\10.0.16\\microsoft.entityframeworkcore.sqlserver.10.0.16.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.entityframeworkcore.tools\\10.0.16\\microsoft.entityframeworkcore.tools.10.0.16.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.extensions.dependencymodel\\10.0.16\\microsoft.extensions.dependencymodel.10.0.16.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.identity.client\\4.84.2\\microsoft.identity.client.4.84.2.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.identity.client.broker\\4.84.2\\microsoft.identity.client.broker.4.84.2.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\microsoft.identity.client.extensions.msal\\4.78.0\\microsoft.identity.client.extensions.msal.4.78.0.nupkg.sha512",
@@ -55,36 +55,11 @@
     "C:\\Users\\bhavy\\.nuget\\packages\\system.composition.hosting\\9.0.0\\system.composition.hosting.9.0.0.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\system.composition.runtime\\9.0.0\\system.composition.runtime.9.0.0.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\system.composition.typedparts\\9.0.0\\system.composition.typedparts.9.0.0.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\system.configuration.configurationmanager\\9.0.11\\system.configuration.configurationmanager.9.0.11.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\system.configuration.configurationmanager\\9.0.21\\system.configuration.configurationmanager.9.0.21.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\system.identitymodel.tokens.jwt\\8.19.2\\system.identitymodel.tokens.jwt.8.19.2.nupkg.sha512",
     "C:\\Users\\bhavy\\.nuget\\packages\\system.memory.data\\8.0.1\\system.memory.data.8.0.1.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\system.security.cryptography.pkcs\\9.0.21\\system.security.cryptography.pkcs.9.0.21.nupkg.sha512",
-    "C:\\Users\\bhavy\\.nuget\\packages\\system.security.cryptography.protecteddata\\9.0.11\\system.security.cryptography.protecteddata.9.0.11.nupkg.sha512"
+    "C:\\Users\\bhavy\\.nuget\\packages\\system.security.cryptography.pkcs\\10.0.16\\system.security.cryptography.pkcs.10.0.16.nupkg.sha512",
+    "C:\\Users\\bhavy\\.nuget\\packages\\system.security.cryptography.protecteddata\\9.0.21\\system.security.cryptography.protecteddata.9.0.21.nupkg.sha512"
   ],
-  "logs": [
-    {
-      "code": "NU1902",
-      "level": "Warning",
-      "message": "Package 'Microsoft.AspNetCore.Identity.EntityFrameworkCore' 10.0.13 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc",
-      "projectPath": "C:\\Users\\bhavy\\source\\repos\\Whisk&Bliss\\Whisk&Bliss\\Whisk&Bliss.csproj",
-      "warningLevel": 1,
-      "filePath": "C:\\Users\\bhavy\\source\\repos\\Whisk&Bliss\\Whisk&Bliss\\Whisk&Bliss.csproj",
-      "libraryId": "Microsoft.AspNetCore.Identity.EntityFrameworkCore",
-      "targetGraphs": [
-        "net10.0"
-      ]
-    },
-    {
-      "code": "NU1903",
-      "level": "Warning",
-      "message": "Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg",
-      "projectPath": "C:\\Users\\bhavy\\source\\repos\\Whisk&Bliss\\Whisk&Bliss\\Whisk&Bliss.csproj",
-      "warningLevel": 1,
-      "filePath": "C:\\Users\\bhavy\\source\\repos\\Whisk&Bliss\\Whisk&Bliss\\Whisk&Bliss.csproj",
-      "libraryId": "Microsoft.Bcl.Cryptography",
-      "targetGraphs": [
-        "net10.0"
-      ]
-    }
-  ]
+  "logs": []
 }

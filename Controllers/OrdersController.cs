@@ -309,6 +309,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Whisk_Bliss.Data;
 using Whisk_Bliss.Services;
+using System.Data;
 
 namespace Whisk_Bliss.Controllers
 {
@@ -345,6 +346,39 @@ namespace Whisk_Bliss.Controllers
 			if (customer == null)
 				return NotFound($"Customer with ID {dto.CustomerId} not found.");
 
+			// Serialize the availability check and order insert with product updates.
+			// A product made unavailable before this transaction cannot be purchased
+			// from a stale browser cart.
+			await using var transaction = await _context.Database.BeginTransactionAsync(
+				IsolationLevel.Serializable);
+
+			var requestedIds = dto.Items.Select(item => item.MenuItemId).Distinct().ToArray();
+			var menuItems = await _context.MenuItems
+				.Include(item => item.category)
+				.Where(item => requestedIds.Contains(item.Id))
+				.ToDictionaryAsync(item => item.Id);
+
+			var missingIds = requestedIds.Where(id => !menuItems.ContainsKey(id)).ToArray();
+			if (missingIds.Length > 0)
+				return NotFound(new { message = $"Product ID(s) {string.Join(", ", missingIds)} were not found." });
+
+			var unavailableNames = menuItems.Values
+				.Where(item => !item.isActive || !item.isAvailable || item.category?.isActive != true)
+				.Select(item => item.Name)
+				.ToArray();
+			if (unavailableNames.Length > 0)
+				return Conflict(new
+				{
+					message = $"These products are currently unavailable: {string.Join(", ", unavailableNames)}. Remove them from your cart and try again.",
+					unavailableProducts = unavailableNames
+				});
+
+			var selectedChoiceRows = await _context.ProductOptionChoice
+				.Include(choice => choice.ProductOption)
+				.Where(choice => choice.ProductOption != null &&
+					requestedIds.Contains(choice.ProductOption.menuItemId))
+				.ToListAsync();
+
 			var order = new Order
 			{
 				OrderNumber = GenerateOrderNumber(),
@@ -367,12 +401,10 @@ namespace Whisk_Bliss.Controllers
 				if (itemDto.Quantity <= 0)
 					return BadRequest("Item quantity must be greater than zero.");
 
-				var menuItem = await _context.MenuItems.FindAsync(itemDto.MenuItemId);
-				if (menuItem == null)
-					return NotFound($"MenuItem with ID {itemDto.MenuItemId} not found.");
-
-				decimal unitPrice = GetMenuItemPrice(menuItem, itemDto.UnitPrice);
-				string itemName = GetMenuItemName(menuItem, itemDto.ItemName);
+				var menuItem = menuItems[itemDto.MenuItemId];
+				// Price and name come from the database, never from the browser cart.
+				decimal unitPrice = menuItem.basePrice;
+				string itemName = menuItem.Name;
 
 				var orderItem = new OrderItem
 				{
@@ -384,15 +416,24 @@ namespace Whisk_Bliss.Controllers
 				};
 
 				decimal optionsPerUnit = 0m;
-				foreach (var optDto in itemDto.Options)
+				foreach (var optDto in itemDto.Options ?? [])
 				{
+					var matchingChoices = selectedChoiceRows.Where(choice =>
+						choice.ProductOption?.menuItemId == menuItem.Id &&
+						string.Equals(choice.ProductOption.Name?.Trim(), optDto.OptionName?.Trim(), StringComparison.OrdinalIgnoreCase) &&
+						string.Equals(choice.Name?.Trim(), optDto.ChoiceName?.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+
+					if (matchingChoices.Length != 1)
+						return BadRequest(new { message = $"An option selection for {menuItem.Name} is invalid. Refresh the menu and try again." });
+
+					var selectedChoice = matchingChoices[0];
 					var option = new OrderItemOption
 					{
-						OptionName = optDto.OptionName,
-						ChoiceName = optDto.ChoiceName,
-						AdditionalPrice = optDto.AdditionalPrice
+						OptionName = selectedChoice.ProductOption!.Name ?? "",
+						ChoiceName = selectedChoice.Name ?? "",
+						AdditionalPrice = selectedChoice.AdditionalPrice
 					};
-					optionsPerUnit += optDto.AdditionalPrice;
+					optionsPerUnit += selectedChoice.AdditionalPrice;
 					orderItem.Options.Add(option);
 				}
 
@@ -407,12 +448,14 @@ namespace Whisk_Bliss.Controllers
 
 			_context.Orders.Add(order);
 			await _context.SaveChangesAsync();
+			await transaction.CommitAsync();
 
 			var created = await LoadOrderWithDetails(order.Id);
 			return CreatedAtAction(nameof(GetOrderById), new { id = order.Id }, MapToResponseDto(created!));
 		}
 
 		[Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+		[Authorize(Policy = AccessPolicies.OrdersRead)]
 		[HttpGet]
 		public async Task<ActionResult<IEnumerable<OrderResponseDto>>> GetAllOrders([FromQuery] string? status = null)
 		{
@@ -460,11 +503,16 @@ namespace Whisk_Bliss.Controllers
 		[HttpGet("{id:int}")]
 		public async Task<ActionResult<OrderResponseDto>> GetOrderById(int id)
 		{
+			// Customer tokens can read only their own order; staff tokens need the
+			// explicit orders.read permission even though they use the staff scheme.
+			var tokenType = User.FindFirstValue("token_type");
+			if (tokenType == "staff" && !User.HasClaim("permission", AccessPermissions.OrdersRead))
+				return Forbid();
+
 			var order = await LoadOrderWithDetails(id);
 			if (order == null)
 				return NotFound($"Order with ID {id} not found.");
 
-			var tokenType = User.FindFirstValue("token_type");
 			if (tokenType == "customer")
 			{
 				var signedInCustomerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -483,6 +531,7 @@ namespace Whisk_Bliss.Controllers
 		}
 
 		[Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+		[Authorize(Policy = AccessPolicies.OrdersUpdate)]
 		[HttpPut("{id:int}/status")]
 		public async Task<ActionResult<OrderResponseDto>> UpdateOrderStatus(int id, [FromBody] UpdateOrderStatusDto dto)
 		{
@@ -512,6 +561,7 @@ namespace Whisk_Bliss.Controllers
 		}
 
 		[Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+		[Authorize(Policy = AccessPolicies.OrdersUpdate)]
 		[HttpDelete("{id:int}")]
 		public async Task<IActionResult> DeleteOrder(int id)
 		{

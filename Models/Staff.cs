@@ -27,7 +27,12 @@ public class Staff
 
     public bool IsActive { get; set; } = true;
 
+    // Incrementing this invalidates previously issued staff JWTs after role changes.
+    public int AuthorizationVersion { get; set; } = 1;
+
     public ICollection<StaffAttendance> Attendances { get; set; } =
         new List<StaffAttendance>();
+
+    public ICollection<StaffRole> Roles { get; set; } = new List<StaffRole>();
 }
 

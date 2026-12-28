@@ -17,10 +17,252 @@ namespace Whisk_Bliss.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("Whisk_Bliss.Models.AccessPermission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("AccessPermissions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "Allows management dashboard view.",
+                            Name = "management.dashboard.view"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Allows staff read.",
+                            Name = "staff.read"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Allows staff create employee.",
+                            Name = "staff.create.employee"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Allows staff create management.",
+                            Name = "staff.create.management"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "Allows staff update.",
+                            Name = "staff.update"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "Allows staff deactivate.",
+                            Name = "staff.deactivate"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "Allows roles read.",
+                            Name = "roles.read"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Description = "Allows roles assign employee.",
+                            Name = "roles.assign.employee"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Description = "Allows roles assign management.",
+                            Name = "roles.assign.management"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Description = "Allows orders read.",
+                            Name = "orders.read"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Description = "Allows orders update.",
+                            Name = "orders.update"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Description = "Allows menu read.",
+                            Name = "menu.read"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Description = "Allows menu manage.",
+                            Name = "menu.manage"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Description = "Allows categories read.",
+                            Name = "categories.read"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Description = "Allows categories manage.",
+                            Name = "categories.manage"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Description = "Allows production read.",
+                            Name = "production.read"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Description = "Allows production manage.",
+                            Name = "production.manage"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Description = "Allows inventory read.",
+                            Name = "inventory.read"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Description = "Allows inventory manage.",
+                            Name = "inventory.manage"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Description = "Allows delivery read.",
+                            Name = "delivery.read"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Description = "Allows delivery manage.",
+                            Name = "delivery.manage"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Description = "Allows reports read.",
+                            Name = "reports.read"
+                        });
+                });
+
+            modelBuilder.Entity("Whisk_Bliss.Models.AccessRole", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("AccessRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "Complete business access.",
+                            Name = "CEO"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Employee and HR access.",
+                            Name = "HR"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Business operations access.",
+                            Name = "Admin"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Order processing access.",
+                            Name = "Order Staff"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "Production management access.",
+                            Name = "Production Manager"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "Assigned production task access.",
+                            Name = "Production Staff"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "Packaging and quality check access.",
+                            Name = "Packaging Staff"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Description = "Assigned delivery access.",
+                            Name = "Delivery Staff"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Description = "Operational access to products, categories, and orders.",
+                            Name = "Store Manager"
+                        });
+                });
 
             modelBuilder.Entity("Whisk_Bliss.Models.Category", b =>
                 {
@@ -324,6 +566,329 @@ namespace Whisk_Bliss.Migrations
                     b.ToTable("ProductOptionChoice");
                 });
 
+            modelBuilder.Entity("Whisk_Bliss.Models.RevokedToken", b =>
+                {
+                    b.Property<string>("TokenId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("TokenId");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.ToTable("RevokedTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Whisk_Bliss.Models.RolePermission", b =>
+                {
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PermissionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("RolePermissions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 1
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 2
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 3
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 4
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 5
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 6
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 7
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 8
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 9
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 10
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 11
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 12
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 13
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 14
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 15
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 16
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 17
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 18
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 19
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 20
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 21
+                        },
+                        new
+                        {
+                            RoleId = 1,
+                            PermissionId = 22
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            PermissionId = 1
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            PermissionId = 2
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            PermissionId = 3
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            PermissionId = 5
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            PermissionId = 6
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            PermissionId = 7
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            PermissionId = 8
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 1
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 10
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 11
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 12
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 13
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 14
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 15
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 16
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 17
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 18
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 19
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 20
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 21
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            PermissionId = 22
+                        },
+                        new
+                        {
+                            RoleId = 4,
+                            PermissionId = 10
+                        },
+                        new
+                        {
+                            RoleId = 4,
+                            PermissionId = 11
+                        },
+                        new
+                        {
+                            RoleId = 5,
+                            PermissionId = 10
+                        },
+                        new
+                        {
+                            RoleId = 5,
+                            PermissionId = 16
+                        },
+                        new
+                        {
+                            RoleId = 5,
+                            PermissionId = 17
+                        },
+                        new
+                        {
+                            RoleId = 6,
+                            PermissionId = 16
+                        },
+                        new
+                        {
+                            RoleId = 7,
+                            PermissionId = 16
+                        },
+                        new
+                        {
+                            RoleId = 8,
+                            PermissionId = 20
+                        },
+                        new
+                        {
+                            RoleId = 8,
+                            PermissionId = 21
+                        },
+                        new
+                        {
+                            RoleId = 9,
+                            PermissionId = 12
+                        },
+                        new
+                        {
+                            RoleId = 9,
+                            PermissionId = 13
+                        },
+                        new
+                        {
+                            RoleId = 9,
+                            PermissionId = 14
+                        },
+                        new
+                        {
+                            RoleId = 9,
+                            PermissionId = 15
+                        },
+                        new
+                        {
+                            RoleId = 9,
+                            PermissionId = 10
+                        },
+                        new
+                        {
+                            RoleId = 9,
+                            PermissionId = 11
+                        });
+                });
+
             modelBuilder.Entity("Whisk_Bliss.Models.Staff", b =>
                 {
                     b.Property<int>("Id")
@@ -331,6 +896,11 @@ namespace Whisk_Bliss.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuthorizationVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<string>("DisplayName")
                         .IsRequired()
@@ -394,6 +964,62 @@ namespace Whisk_Bliss.Migrations
                     b.HasIndex("StaffRecordId", "LogoutTimeIndia");
 
                     b.ToTable("StaffAttendance", (string)null);
+                });
+
+            modelBuilder.Entity("Whisk_Bliss.Models.StaffPasswordResetToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("StaffId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UsedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("StaffId", "ExpiresAtUtc");
+
+                    b.ToTable("StaffPasswordResetTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Whisk_Bliss.Models.StaffRole", b =>
+                {
+                    b.Property<int>("StaffId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("StaffId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("StaffRoles", (string)null);
                 });
 
             modelBuilder.Entity("Whisk_Bliss.Models.CustomerOtpChallenge", b =>
@@ -481,6 +1107,25 @@ namespace Whisk_Bliss.Migrations
                     b.Navigation("ProductOption");
                 });
 
+            modelBuilder.Entity("Whisk_Bliss.Models.RolePermission", b =>
+                {
+                    b.HasOne("Whisk_Bliss.Models.AccessPermission", "Permission")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Whisk_Bliss.Models.AccessRole", "Role")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("Whisk_Bliss.Models.StaffAttendance", b =>
                 {
                     b.HasOne("Whisk_Bliss.Models.Staff", "Staff")
@@ -490,6 +1135,48 @@ namespace Whisk_Bliss.Migrations
                         .IsRequired();
 
                     b.Navigation("Staff");
+                });
+
+            modelBuilder.Entity("Whisk_Bliss.Models.StaffPasswordResetToken", b =>
+                {
+                    b.HasOne("Whisk_Bliss.Models.Staff", "Staff")
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Staff");
+                });
+
+            modelBuilder.Entity("Whisk_Bliss.Models.StaffRole", b =>
+                {
+                    b.HasOne("Whisk_Bliss.Models.AccessRole", "Role")
+                        .WithMany("StaffRoles")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Whisk_Bliss.Models.Staff", "Staff")
+                        .WithMany("Roles")
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("Staff");
+                });
+
+            modelBuilder.Entity("Whisk_Bliss.Models.AccessPermission", b =>
+                {
+                    b.Navigation("RolePermissions");
+                });
+
+            modelBuilder.Entity("Whisk_Bliss.Models.AccessRole", b =>
+                {
+                    b.Navigation("RolePermissions");
+
+                    b.Navigation("StaffRoles");
                 });
 
             modelBuilder.Entity("Whisk_Bliss.Models.Category", b =>
@@ -525,6 +1212,8 @@ namespace Whisk_Bliss.Migrations
             modelBuilder.Entity("Whisk_Bliss.Models.Staff", b =>
                 {
                     b.Navigation("Attendances");
+
+                    b.Navigation("Roles");
                 });
 #pragma warning restore 612, 618
         }

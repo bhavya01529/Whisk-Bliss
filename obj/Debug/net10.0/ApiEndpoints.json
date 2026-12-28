@@ -266,6 +266,67 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "Whisk_Bliss.Controllers.ManagementAccessController",
+    "Method": "GetCurrentAccess",
+    "RelativePath": "api/management/access/me",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": [
+      {
+        "Type": "Whisk_Bliss.DTOs.ManagementAccessResponse",
+        "MediaTypes": [
+          "text/plain",
+          "application/json",
+          "text/json"
+        ],
+        "StatusCode": 200
+      }
+    ]
+  },
+  {
+    "ContainingType": "Whisk_Bliss.Controllers.ManagementAccessController",
+    "Method": "GetRoles",
+    "RelativePath": "api/management/access/roles",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": [
+      {
+        "Type": "System.Collections.Generic.List\u00601[[Whisk_Bliss.DTOs.RoleAccessResponse, Whisk\u0026Bliss, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+        "MediaTypes": [
+          "text/plain",
+          "application/json",
+          "text/json"
+        ],
+        "StatusCode": 200
+      }
+    ]
+  },
+  {
+    "ContainingType": "Whisk_Bliss.Controllers.ManagementAccessController",
+    "Method": "AssignStaffRoles",
+    "RelativePath": "api/management/access/staff/{staffId}/roles",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "staffId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "request",
+        "Type": "Whisk_Bliss.DTOs.AssignStaffRolesRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Whisk_Bliss.Controllers.MenuItemsController",
     "Method": "GetMenuItems",
     "RelativePath": "api/menu-items",
@@ -701,6 +762,38 @@
     "IsController": true,
     "Order": 0,
     "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Whisk_Bliss.Controllers.StaffController",
+    "Method": "ConfirmPasswordReset",
+    "RelativePath": "api/staff/password-reset/confirm",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "Whisk_Bliss.DTOs.StaffPasswordResetConfirmRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Whisk_Bliss.Controllers.StaffController",
+    "Method": "RequestPasswordReset",
+    "RelativePath": "api/staff/password-reset/request",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "Whisk_Bliss.DTOs.StaffPasswordResetRequest",
+        "IsRequired": true
+      }
+    ],
     "ReturnTypes": []
   },
   {

@@ -16,6 +16,9 @@ public sealed class CreateStaffRequest
 
     [Required]
     public string Password { get; set; } = string.Empty;
+
+    // Omitted role assignment creates a least-privilege Order Staff account.
+    public List<string> RoleNames { get; set; } = [];
 }
 
 public sealed class UpdateStaffRequest
@@ -33,6 +36,9 @@ public sealed class UpdateStaffRequest
     public bool IsActive { get; set; } = true;
 
     public string? Password { get; set; }
+
+    // Null preserves existing role assignments; a supplied list replaces them.
+    public List<string>? RoleNames { get; set; }
 }
 
 public sealed class StaffLoginRequest
@@ -45,6 +51,30 @@ public sealed class StaffLoginRequest
     public string Password { get; set; } = string.Empty;
 }
 
+public sealed class StaffPasswordResetRequest
+{
+    [Required]
+    [EmailAddress]
+    [MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+}
+
+public sealed class StaffPasswordResetConfirmRequest
+{
+    [Required]
+    [EmailAddress]
+    [MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    [StringLength(64, MinimumLength = 40)]
+    public string Token { get; set; } = string.Empty;
+
+    [Required]
+    [StringLength(128, MinimumLength = 10)]
+    public string NewPassword { get; set; } = string.Empty;
+}
+
 public sealed class StaffResponse
 {
     public int Id { get; set; }
@@ -53,6 +83,7 @@ public sealed class StaffResponse
     public string Email { get; set; } = string.Empty;
     public string PhoneNumber { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+    public List<string> RoleNames { get; set; } = [];
 }
 
 public sealed class StaffAttendanceEntryResponse

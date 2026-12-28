@@ -113,11 +113,78 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
+
+    options.AddPolicy("StaffPasswordResetRequest", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+
+    options.AddPolicy("StaffPasswordResetConfirm", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
 });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AccessPolicies.ManagementDashboardView,
+        policy => policy.RequireClaim("permission", AccessPermissions.ManagementDashboardView));
+    options.AddPolicy(AccessPolicies.StaffRead,
+        policy => policy.RequireClaim("permission", AccessPermissions.StaffRead));
+    options.AddPolicy(AccessPolicies.StaffCreateEmployee,
+        policy => policy.RequireClaim("permission", AccessPermissions.StaffCreateEmployee));
+    options.AddPolicy(AccessPolicies.StaffUpdate,
+        policy => policy.RequireClaim("permission", AccessPermissions.StaffUpdate));
+    options.AddPolicy(AccessPolicies.StaffDeactivate,
+        policy => policy.RequireClaim("permission", AccessPermissions.StaffDeactivate));
+    options.AddPolicy(AccessPolicies.RolesRead,
+        policy => policy.RequireClaim("permission", AccessPermissions.RolesRead));
+    options.AddPolicy(AccessPolicies.EmployeeRoleAssign, policy => policy.RequireAssertion(context =>
+        context.User.HasClaim("permission", AccessPermissions.EmployeeRoleAssign) ||
+        context.User.HasClaim("permission", AccessPermissions.ManagementRoleAssign)));
+    options.AddPolicy(AccessPolicies.OrdersRead,
+        policy => policy.RequireClaim("permission", AccessPermissions.OrdersRead));
+    options.AddPolicy(AccessPolicies.OrdersUpdate,
+        policy => policy.RequireClaim("permission", AccessPermissions.OrdersUpdate));
+    options.AddPolicy(AccessPolicies.MenuRead,
+        policy => policy.RequireClaim("permission", AccessPermissions.MenuRead));
+    options.AddPolicy(AccessPolicies.MenuManage,
+        policy => policy.RequireClaim("permission", AccessPermissions.MenuManage));
+    options.AddPolicy(AccessPolicies.CategoriesRead,
+        policy => policy.RequireClaim("permission", AccessPermissions.CategoriesRead));
+    options.AddPolicy(AccessPolicies.CategoriesManage,
+        policy => policy.RequireClaim("permission", AccessPermissions.CategoriesManage));
+    options.AddPolicy(AccessPolicies.ProductionRead,
+        policy => policy.RequireClaim("permission", AccessPermissions.ProductionRead));
+    options.AddPolicy(AccessPolicies.ProductionManage,
+        policy => policy.RequireClaim("permission", AccessPermissions.ProductionManage));
+    options.AddPolicy(AccessPolicies.InventoryRead,
+        policy => policy.RequireClaim("permission", AccessPermissions.InventoryRead));
+    options.AddPolicy(AccessPolicies.InventoryManage,
+        policy => policy.RequireClaim("permission", AccessPermissions.InventoryManage));
+    options.AddPolicy(AccessPolicies.DeliveryRead,
+        policy => policy.RequireClaim("permission", AccessPermissions.DeliveryRead));
+    options.AddPolicy(AccessPolicies.DeliveryManage,
+        policy => policy.RequireClaim("permission", AccessPermissions.DeliveryManage));
+    options.AddPolicy(AccessPolicies.ReportsRead,
+        policy => policy.RequireClaim("permission", AccessPermissions.ReportsRead));
+});
 
 var app = builder.Build();
+
+await InitialCeoBootstrapper.CreateIfConfiguredAsync(app.Services, builder.Configuration);
 
 if (app.Environment.IsDevelopment())
 {
@@ -164,21 +231,56 @@ void ConfigureJwt(
 
     options.Events = new JwtBearerEvents
     {
-        OnTokenValidated = context =>
+        OnTokenValidated = async context =>
         {
             var tokenType = context.Principal?.FindFirst("token_type")?.Value;
             if (tokenType != expectedTokenType)
+            {
                 context.Fail("This token is for a different account type.");
+                return;
+            }
 
-          //  var revocationService = context.HttpContext.RequestServices.GetRequiredService<ITokenRevocationService>();
-          //  var jti = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Jti);
+            var tokenId = context.Principal?.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+            if (string.IsNullOrWhiteSpace(tokenId))
+            {
+                context.Fail("The token is missing its identifier.");
+                return;
+            }
 
-          //  if (revocationService.IsTokenRevoked(jti))
-          //  {
-           //     context.Fail("This token has been revoked.");
-           // }
+            var db = context.HttpContext.RequestServices.GetRequiredService<MyDbContext>();
+            var isRevoked = await db.RevokedTokens
+                .AnyAsync(item => item.TokenId == tokenId, context.HttpContext.RequestAborted);
+            if (isRevoked)
+            {
+                context.Fail("This token has been revoked.");
+                return;
+            }
 
-            return Task.CompletedTask;
+            if (expectedTokenType == "staff")
+            {
+                var staffIdValue = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var versionValue = context.Principal?.FindFirstValue("authz_version");
+                if (!int.TryParse(staffIdValue, out var staffId) ||
+                    !int.TryParse(versionValue, out var authorizationVersion))
+                {
+                    context.Fail("The staff token is missing authorization state.");
+                    return;
+                }
+
+                var staffState = await db.Staff
+                    .AsNoTracking()
+                    .Where(staff => staff.Id == staffId)
+                    .Select(staff => new { staff.IsActive, staff.AuthorizationVersion })
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                if (staffState is null || !staffState.IsActive ||
+                    staffState.AuthorizationVersion != authorizationVersion)
+                {
+                    context.Fail("This staff session is no longer active.");
+                    return;
+                }
+            }
+
         }
     };
 }

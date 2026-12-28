@@ -170,3 +170,4 @@ C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\obj\Release\net10.0\refint\W
 C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\obj\Release\net10.0\Whisk&Bliss.pdb
 C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\obj\Release\net10.0\Whisk&Bliss.genruntimeconfig.cache
 C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\obj\Release\net10.0\ref\Whisk&Bliss.dll
+C:\Users\bhavy\source\repos\Whisk&Bliss\Whisk&Bliss\obj\Release\net10.0\scopedcss\scopedcss.cache
