@@ -15,7 +15,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Whisk&Bliss")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+99e4865bbb1888da49afff24c82b86a379b9dcfa")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+112f8142628792b3f5030191476f0e2b592585fa")]
 [assembly: System.Reflection.AssemblyProductAttribute("Whisk&Bliss")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Whisk&Bliss")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

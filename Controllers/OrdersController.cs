@@ -477,6 +477,30 @@ namespace Whisk_Bliss.Controllers
 			return Ok(orders.Select(MapToResponseDto));
 		}
 
+		[Authorize(AuthenticationSchemes = JwtSchemes.Staff)]
+		[Authorize(Policy = AccessPolicies.OrdersRead)]
+		[HttpGet("notifications")]
+		public async Task<ActionResult<IEnumerable<OrderNotificationDto>>> GetOrderNotifications()
+		{
+			var notifications = await _context.Orders
+				.AsNoTracking()
+				.OrderByDescending(o => o.Id)
+				.Take(50)
+				.Select(o => new OrderNotificationDto
+				{
+					OrderId = o.Id,
+					OrderNumber = o.OrderNumber,
+					CustomerName = o.customer != null ? o.customer.Name : "Customer",
+					Total = o.Total,
+					CreatedAt = o.CreatedAt
+				}).ToListAsync();
+
+			foreach (var notification in notifications)
+				notification.CreatedAt = DateTime.SpecifyKind(notification.CreatedAt, DateTimeKind.Utc);
+
+			return Ok(notifications);	
+		}
+
 		[HttpGet("customer/{customerId:int}")]
 		[Authorize(AuthenticationSchemes = JwtSchemes.Customer)]
 		public async Task<ActionResult<IEnumerable<OrderResponseDto>>> GetCustomerOrders(int customerId)

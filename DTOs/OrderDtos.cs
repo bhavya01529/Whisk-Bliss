@@ -55,6 +55,17 @@
 		public List<OrderItemOptionResponseDto> Options { get; set; } = [];
 	}
 
+	public class OrderNotificationDto
+	{
+		public int OrderId { get; set; }
+		public string OrderNumber { get; set; } = "";
+		public string CustomerName { get; set; } = "";
+		public decimal Total { get; set; }
+		public DateTime CreatedAt { get; set; }
+	}
+
+
+
 	public class OrderResponseDto
 	{
 		public int Id { get; set; }
